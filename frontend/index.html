@@ -1,114 +1,191 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gemini Chat</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #eef2f7; --surface: #ffffff; --ink: #14213d; --muted: #5b6b84;
-      --line: #d5dde9; --me: #1d3fbb; --me-ink: #ffffff; --bot: #e4ebf7;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0e1424; --surface: #151c30; --ink: #e8edf8; --muted: #93a2bf;
-        --line: #26304a; --me: #4c74ff; --me-ink: #0b1020; --bot: #1d2640;
-      }
-    }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body { background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; display: flex; justify-content: center; }
-    .app { width: 100%; max-width: 760px; height: 100%; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-    header { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
-    h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.5rem; margin: 0; letter-spacing: -0.02em; }
-    #clear { background: none; border: 1px solid var(--line); color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: .85rem; }
-    #clear:hover { color: var(--ink); }
-    #log { flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
-    .empty { margin: auto; color: var(--muted); text-align: center; max-width: 32ch; line-height: 1.5; }
-    .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word; }
-    .msg.user { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 4px; }
-    .msg.model { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
-    .msg.error { align-self: flex-start; background: transparent; border: 1px solid #c0392b; color: #c0392b; }
-    form { display: flex; gap: 10px; padding: 14px 22px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
-    textarea { flex: 1; resize: none; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; max-height: 140px; }
-    textarea:focus, button:focus-visible { outline: 2px solid var(--me); outline-offset: 1px; }
-    #send { background: var(--me); color: var(--me-ink); border: 0; border-radius: 10px; padding: 0 20px; font: inherit; font-weight: 500; cursor: pointer; }
-    #send:disabled { opacity: .5; cursor: wait; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fake Video Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{--ink:#eef3ff;--muted:#a3b0d0;--glass:rgba(10,16,36,.62);--line:rgba(255,255,255,.18);--accent:#4de1ff;--accent2:#a78bfa;--accent-ink:#021821;--ok:#4ade80;--warn:#fbbf24;--bad:#ff5d73}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;background:#060914;overflow-x:hidden}
+#wall{position:fixed;inset:0;z-index:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* menu */
+#menuBtn{position:fixed;top:14px;left:14px;z-index:30;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-content:center;gap:5px}
+#menuBtn span{display:block;width:22px;height:2px;background:var(--ink);border-radius:2px;transition:transform .25s,opacity .2s}
+#menuBtn.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+#menuBtn.open span:nth-child(2){opacity:0}
+#menuBtn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+#shade{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+#shade.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;z-index:25;width:min(300px,86vw);padding:80px 18px 20px;background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
+#drawer.show{transform:none}
+#drawer h2{font:700 .95rem Sora,sans-serif;color:var(--muted);margin:0 0 12px}
+.theme{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:transparent;text-align:left}
+.theme:hover{background:rgba(255,255,255,.08)}
+.theme[aria-pressed=true]{border-color:var(--accent);background:rgba(255,255,255,.1)}
+.sw{width:30px;height:30px;border-radius:8px;flex:none}
+
+/* page */
+main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 18px 40px;gap:30px}
+h1{margin:0;text-align:center;font:800 clamp(2rem,6.5vw,3.8rem)/1.1 Sora,sans-serif;letter-spacing:-.03em;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .28em}
+.w{display:inline-flex}
+.w i{font-style:normal;display:inline-block;background:linear-gradient(100deg,var(--accent),var(--accent2),#fff,var(--accent));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wave 2.4s ease-in-out infinite,shine 5s linear infinite;animation-delay:calc(var(--n)*.09s),0s}
+@keyframes wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes shine{to{background-position:-300% 0}}
+.sub{margin:-14px 0 0;color:var(--muted);text-align:center;max-width:46ch;line-height:1.5}
+
+.box{position:relative;width:100%;max-width:640px;padding:24px;border-radius:20px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden;box-shadow:0 0 0 1px rgba(77,225,255,.15),0 20px 60px rgba(0,0,0,.4)}
+.box::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(77,225,255,.35) 85%,transparent 100%);animation:spin 6s linear infinite;z-index:-1}
+.box::after{content:"";position:absolute;inset:1.5px;border-radius:19px;background:rgba(8,12,28,.88);z-index:-1}
+@keyframes spin{to{transform:rotate(360deg)}}
+label{display:block;font-weight:500;margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 260px;min-width:0;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+input::placeholder{color:var(--muted)}
+#go{flex:0 0 auto;padding:14px 26px;border:0;border-radius:12px;background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:700}
+#go:disabled{opacity:.6;cursor:wait}
+.hint{margin:12px 0 0;font-size:.85rem;color:var(--muted)}
+
+/* scanning */
+#scan{display:none;margin-top:20px;text-align:center;color:var(--muted)}
+#scan.on{display:block}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}
+.bar b{display:block;height:100%;width:35%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+
+/* result */
+#out{display:none;margin-top:22px}
+#out.on{display:block;animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.verdict{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.verdict strong{font:800 1.5rem Sora,sans-serif}
+.pct{font:700 1rem Sora,sans-serif;color:var(--muted)}
+.meter{height:12px;border-radius:12px;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));position:relative;margin:14px 0 6px}
+.meter i{position:absolute;top:-5px;width:4px;height:22px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff;transition:left 1s cubic-bezier(.2,.8,.2,1);left:0}
+.ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.summary{line-height:1.6;margin:16px 0 6px}
+ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+li{display:flex;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);line-height:1.45;font-size:.95rem}
+li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;margin-top:.45em;background:var(--ok)}
+li.fake::before{background:var(--bad)}
+.err{color:#ffb4bf;margin-top:16px;display:none}
+.err.on{display:block}
+.note{margin:16px 0 0;font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.w i,.box::before,.bar b{animation:none}}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <h1>Gemini Chat</h1>
-      <button id="clear" type="button">Clear chat</button>
-    </header>
-    <div id="log" aria-live="polite">
-      <p class="empty" id="empty">Ask anything. The first reply can take up to a minute while the server wakes up.</p>
-    </div>
-    <form id="form">
-      <textarea id="input" rows="1" placeholder="Type a message" aria-label="Message"></textarea>
-      <button id="send" type="submit">Send</button>
+<canvas id="wall"></canvas>
+
+<button id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+<div id="shade"></div>
+<nav id="drawer" aria-label="Menu"><h2>Live wallpaper</h2><div id="themes"></div></nav>
+
+<main>
+  <h1 id="title" aria-label="Fake Video Detection"></h1>
+  <p class="sub">Video ka link paste karo. AI check karega ki video asli hai ya edited / deepfake.</p>
+
+  <section class="box">
+    <label for="url">Video link</label>
+    <form class="row" id="form">
+      <input id="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+      <button id="go" type="submit">Check video</button>
     </form>
-  </div>
+    <p class="hint">Abhi sirf public YouTube links chalte hain. Lamba video hone par time lag sakta hai.</p>
 
-  <script src="config.js"></script>
-  <script>
-    const log = document.getElementById("log");
-    const form = document.getElementById("form");
-    const input = document.getElementById("input");
-    const send = document.getElementById("send");
-    const empty = document.getElementById("empty");
-    let history = [];
+    <div id="scan" aria-live="polite">Video scan ho raha hai…<div class="bar"><b></b></div></div>
+    <p class="err" id="err" role="alert"></p>
 
-    function add(role, text) {
-      if (empty) empty.remove();
-      const div = document.createElement("div");
-      div.className = "msg " + role;
-      div.textContent = text;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
-      return div;
-    }
+    <div id="out">
+      <div class="verdict"><strong id="vt"></strong><span class="pct" id="vp"></span></div>
+      <div class="meter"><i id="needle"></i></div>
+      <div class="ends"><span>Real</span><span>Fake</span></div>
+      <p class="summary" id="sum"></p>
+      <ul id="sig"></ul>
+      <p class="note">Ye AI ka andaaza hai, pakka saboot nahi. Important cheezon ke liye source bhi verify karo.</p>
+    </div>
+  </section>
+</main>
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const message = input.value.trim();
-      if (!message) return;
-      input.value = "";
-      add("user", message);
-      send.disabled = true;
-      const pending = add("model", "Thinking…");
-      try {
-        const res = await fetch(window.API_URL + "/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, history }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Request failed");
-        pending.textContent = data.reply;
-        history.push({ role: "user", text: message }, { role: "model", text: data.reply });
-      } catch (err) {
-        pending.className = "msg error";
-        pending.textContent = err.message + ". Check that API_URL in config.js points to your Render backend.";
-      } finally {
-        send.disabled = false;
-        input.focus();
-        log.scrollTop = log.scrollHeight;
-      }
-    });
+<script src="config.js"></script>
+<script>
+/* animated title */
+const t=document.getElementById("title");let n=0;
+"Fake Video Detection".split(" ").forEach(word=>{const w=document.createElement("span");w.className="w";w.setAttribute("aria-hidden","true");
+  [...word].forEach(ch=>{const i=document.createElement("i");i.textContent=ch;i.style.setProperty("--n",n++);w.appendChild(i)});t.appendChild(w)});
 
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
-    });
+/* live wallpapers */
+const cv=document.getElementById("wall"),g=cv.getContext("2d");
+let W,H,D,cur,raf;const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const R=(a,b)=>a+Math.random()*(b-a);
+const walls={
+  net:{name:"Cyber network",sw:"radial-gradient(circle,#4de1ff 0 3px,#0a1330 4px)",
+    vars:{"--accent":"#4de1ff","--accent2":"#a78bfa","--accent-ink":"#021821"},
+    init(){this.p=[...Array(Math.round(W*H/16000))].map(()=>({x:R(0,W),y:R(0,H),vx:R(-.4,.4)*D,vy:R(-.4,.4)*D}))},
+    draw(){g.fillStyle="#060b1c";g.fillRect(0,0,W,H);const L=150*D,p=this.p;
+      for(let i=0;i<p.length;i++){const a=p[i];if(!reduce){a.x+=a.vx;a.y+=a.vy}if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;
+        g.fillStyle="#4de1ff";g.beginPath();g.arc(a.x,a.y,1.8*D,0,6.3);g.fill();
+        for(let j=i+1;j<p.length;j++){const b=p[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<L){g.strokeStyle=`rgba(77,225,255,${.35*(1-d/L)})`;g.lineWidth=D;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}}}}},
+  aurora:{name:"Aurora",sw:"linear-gradient(135deg,#7c9cff,#c77dff,#4ade80)",
+    vars:{"--accent":"#8aa4ff","--accent2":"#e879f9","--accent-ink":"#0a1030"},
+    init(){this.b=[...Array(6)].map((_,i)=>({x:R(0,1),y:R(0,1),r:R(.3,.55),s:R(.15,.4),p:R(0,6.3),h:[250,280,160,200,310,220][i]}))},
+    draw(t){g.globalCompositeOperation="source-over";g.fillStyle="#070b1a";g.fillRect(0,0,W,H);g.globalCompositeOperation="lighter";
+      for(const o of this.b){const x=(o.x+Math.sin(t*.0001*o.s*6+o.p)*.25)*W,y=(o.y+Math.cos(t*.00008*o.s*6+o.p)*.25)*H,r=o.r*Math.max(W,H);
+        const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`hsla(${o.h},90%,55%,.45)`);q.addColorStop(1,`hsla(${o.h},90%,55%,0)`);g.fillStyle=q;g.fillRect(0,0,W,H)}
+      g.globalCompositeOperation="source-over"}},
+  space:{name:"Starfield",sw:"radial-gradient(circle,#fff 0 2px,#1b2250 3px,#05070f)",
+    vars:{"--accent":"#ffd166","--accent2":"#ff8fa3","--accent-ink":"#1a1200"},
+    init(){this.s=[...Array(Math.round(W*H/9000))].map(()=>({x:R(-1,1),y:R(-1,1),z:R(.1,1)}))},
+    draw(){g.fillStyle="#04060f";g.fillRect(0,0,W,H);g.fillStyle="#fff";
+      for(const s of this.s){s.z-=reduce?0:.004;if(s.z<=.02){s.x=R(-1,1);s.y=R(-1,1);s.z=1}
+        const x=W/2+s.x/s.z*W*.18,y=H/2+s.y/s.z*W*.18,r=Math.max(.4,(1-s.z)*2.4)*D;
+        if(x<0||x>W||y<0||y>H){s.z=1;continue}g.globalAlpha=1-s.z*.6;g.beginPath();g.arc(x,y,r,0,6.3);g.fill()}g.globalAlpha=1}},
+  rain:{name:"Neon rain",sw:"linear-gradient(180deg,#000,#0f6,#000)",
+    vars:{"--accent":"#39ff88","--accent2":"#22d3ee","--accent-ink":"#02150a"},
+    init(){this.fs=16*D;this.c=Math.ceil(W/this.fs);this.y=[...Array(this.c)].map(()=>R(-50,0));g.fillStyle="#010a04";g.fillRect(0,0,W,H)},
+    draw(){g.fillStyle="rgba(1,10,4,.14)";g.fillRect(0,0,W,H);g.font=this.fs+"px monospace";
+      for(let i=0;i<this.c;i++){g.fillStyle=Math.random()>.97?"#d6ffe6":"#1fe06b";g.fillText(String.fromCharCode(0x30A0+Math.random()*96),i*this.fs,this.y[i]*this.fs);
+        if(this.y[i]*this.fs>H&&Math.random()>.975)this.y[i]=0;this.y[i]+=reduce?0:1}}}
+};
+function size(){D=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*D;H=cv.height=innerHeight*D;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";cur&&cur.init()}
+function loop(t){cur.draw(t);raf=requestAnimationFrame(loop)}
+function setTheme(k){cancelAnimationFrame(raf);cur=walls[k];for(const v in cur.vars)document.documentElement.style.setProperty(v,cur.vars[v]);cur.init();loop(0);
+  document.querySelectorAll(".theme").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));try{localStorage.setItem("fvd-theme",k)}catch(e){}}
+addEventListener("resize",size);
 
-    document.getElementById("clear").addEventListener("click", () => {
-      history = [];
-      log.innerHTML = "";
-    });
-  </script>
+/* menu */
+const btn=document.getElementById("menuBtn"),drawer=document.getElementById("drawer"),shade=document.getElementById("shade");
+function menu(o){btn.classList.toggle("open",o);drawer.classList.toggle("show",o);shade.classList.toggle("show",o);btn.setAttribute("aria-expanded",o);btn.setAttribute("aria-label",o?"Close menu":"Open menu")}
+btn.onclick=()=>menu(!drawer.classList.contains("show"));shade.onclick=()=>menu(false);
+addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+const box=document.getElementById("themes");
+for(const k in walls){const b=document.createElement("button");b.className="theme";b.dataset.k=k;b.type="button";b.innerHTML=`<span class="sw" style="background:${walls[k].sw}"></span>${walls[k].name}`;b.onclick=()=>{setTheme(k);menu(false)};box.appendChild(b)}
+
+/* detector */
+const $=id=>document.getElementById(id);
+const labels={likely_real:["Likely real","var(--ok)"],suspicious:["Suspicious","var(--warn)"],likely_fake:["Likely fake","var(--bad)"]};
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();const url=$("url").value.trim();if(!url)return;
+  $("out").classList.remove("on");$("err").classList.remove("on");$("scan").classList.add("on");$("go").disabled=true;
+  try{
+    const r=await fetch(window.API_URL+"/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");
+    const [txt,col]=labels[d.verdict]||labels.suspicious;const p=Math.max(0,Math.min(100,Number(d.fake_probability)||0));
+    $("vt").textContent=txt;$("vt").style.color=col;$("vp").textContent="Fake chance: "+p+"%";$("sum").textContent=d.summary||"";
+    $("sig").innerHTML="";(d.signals||[]).forEach(s=>{const li=document.createElement("li");if(s.type==="fake")li.className="fake";li.textContent=s.text;$("sig").appendChild(li)});
+    $("needle").style.left="0%";$("out").classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>{$("needle").style.left=`calc(${p}% - 2px)`}));
+  }catch(err){$("err").textContent=err.message+" (config.js me API_URL check karo, aur Render server jaagne me time leta hai.)";$("err").classList.add("on")}
+  finally{$("scan").classList.remove("on");$("go").disabled=false}
+});
+
+size();let saved="net";try{saved=localStorage.getItem("fvd-theme")||"net"}catch(e){}setTheme(walls[saved]?saved:"net");
+</script>
 </body>
 </html>
